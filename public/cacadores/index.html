@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caçadores de Obras Públicas</title>
+<meta name="description" content="Mapa gamificado de Pernambuco para o cidadão fiscalizar obras públicas, denunciar problemas e subir no ranking.">
+<meta name="theme-color" content="#0b3b60">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E%F0%9F%94%8E%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap">
+<style>
+  :root{
+    --azul:#0b3b60; --azul-escuro:#072a46; --azul-claro:#e8f1f8;
+    --amarelo:#ffc72c; --amarelo-escuro:#8a6100;
+    --verde:#1e7a3c; --verde-claro:#e2f3e8;
+    --laranja:#c25e00; --laranja-claro:#fdeedd;
+    --vermelho:#b3261e; --vermelho-claro:#fbe7e6;
+    --cinza:#5b6770; --fundo:#f4f6f8; --carta:#ffffff; --tinta:#14212b;
+    --raio:16px; --fs:100%;
+  }
+  *{box-sizing:border-box}
+  html{font-size:var(--fs)}
+  body{
+    margin:0; background:var(--fundo); color:var(--tinta);
+    font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-size:1.06rem; line-height:1.55;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .skip{position:absolute;left:-9999px;top:0;background:var(--amarelo);color:var(--tinta);padding:.6rem 1rem;border-radius:0 0 8px 0;font-weight:800;z-index:100}
+  .skip:focus{left:0}
+  :focus-visible{outline:3px solid var(--amarelo);outline-offset:2px;border-radius:6px}
+  button{font-family:inherit;font-size:inherit;cursor:pointer}
+  h1,h2,h3{line-height:1.2;margin:0 0 .5rem}
+  p{margin:.4rem 0}
+
+  /* ---------- Cabeçalho ---------- */
+  header.topo{
+    position:sticky;top:0;z-index:30;background:var(--azul);color:#fff;
+    display:flex;align-items:center;gap:.6rem;padding:.55rem .9rem;flex-wrap:wrap;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  header.topo .marca{font-weight:900;font-size:1.05rem;letter-spacing:.2px;display:flex;align-items:center;gap:.4rem}
+  header.topo .chips{display:flex;gap:.45rem;margin-left:auto;align-items:center;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:.15rem .7rem;font-weight:800;font-size:.95rem;white-space:nowrap}
+  .chip.pontos{background:var(--amarelo);color:#3a2c00;border-color:var(--amarelo)}
+  .btn-fonte{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:.15rem .55rem;font-weight:900}
+  .xpwrap{flex-basis:100%;display:flex;align-items:center;gap:.5rem;font-size:.85rem}
+  .xpbar{flex:1;height:10px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}
+  .xpbar>div{height:100%;background:var(--amarelo);width:0%;transition:width .5s}
+
+  main{max-width:920px;margin:0 auto;padding:1rem .9rem 6.5rem}
+
+  /* ---------- Cartões e botões ---------- */
+  .carta{background:var(--carta);border-radius:var(--raio);padding:1.1rem 1.2rem;box-shadow:0 1px 4px rgba(12,40,64,.10);margin-bottom:1rem;border:1px solid #e2e8ee}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+    background:var(--azul);color:#fff;border:none;border-radius:14px;
+    padding:.85rem 1.5rem;font-weight:900;font-size:1.1rem;
+    box-shadow:0 3px 0 var(--azul-escuro);transition:transform .06s;
+  }
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--azul-escuro)}
+  .btn.grande{width:100%;padding:1.1rem;font-size:1.3rem}
+  .btn.amarelo{background:var(--amarelo);color:#3a2c00;box-shadow:0 3px 0 #c79613}
+  .btn.fantasma{background:transparent;color:var(--azul);box-shadow:none;border:2px solid var(--azul)}
+  .btn.mini{padding:.4rem .9rem;font-size:.95rem;border-radius:10px}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+
+  /* ---------- Tela inicial ---------- */
+  .hero{background:linear-gradient(160deg,var(--azul) 0%,#0e5285 70%,#11689f 100%);color:#fff;border-radius:22px;padding:2rem 1.4rem;text-align:center;margin-bottom:1rem}
+  .hero .lupa{font-size:3.4rem;display:block;margin-bottom:.4rem}
+  .hero h1{font-size:2rem;font-weight:900}
+  .hero p{font-size:1.15rem;max-width:38rem;margin:.5rem auto}
+  .selo{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:.2rem .9rem;font-size:.85rem;font-weight:800;margin-bottom:.8rem}
+
+  /* ---------- Abas ---------- */
+  nav.abas{
+    position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;
+    border-top:2px solid #dfe6ec;display:flex;justify-content:space-around;
+    padding:.3rem .2rem calc(.3rem + env(safe-area-inset-bottom));
+  }
+  nav.abas button{
+    background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:.1rem;
+    font-size:.78rem;font-weight:800;color:var(--cinza);padding:.3rem .6rem;border-radius:12px;min-width:60px;
+  }
+  nav.abas button .ic{font-size:1.45rem;line-height:1}
+  nav.abas button[aria-selected="true"]{color:var(--azul);background:var(--azul-claro)}
+
+  /* ---------- Mapa ---------- */
+  .mapa-wrap{position:relative;background:#dcecf7;border-radius:var(--raio);overflow:hidden;border:1px solid #c3d9ea}
+  svg#mapa{display:block;width:100%;height:auto;touch-action:manipulation}
+  .estado{fill:#f7efd8;stroke:var(--azul);stroke-width:3;stroke-linejoin:round}
+  .divisa{stroke:#8fa8bc;stroke-width:1.5;stroke-dasharray:6 6;fill:none}
+  .rotulo-regiao{font-size:15px;font-weight:800;fill:#63798c;letter-spacing:.5px}
+  .pin{cursor:pointer}
+  .pin circle.nucleo{stroke:#fff;stroke-width:2.5}
+  .pin text{font-size:20px;pointer-events:none}
+  .pin:focus-visible circle.halo, .pin:hover circle.halo{opacity:1}
+  .pin circle.halo{fill:none;stroke:var(--amarelo);stroke-width:4;opacity:0}
+  .pin.perto circle.halo{opacity:1;animation:pulsar 1.2s infinite}
+  @keyframes pulsar{0%{stroke-opacity:1;r:16}70%{stroke-opacity:0;r:26}100%{stroke-opacity:0;r:26}}
+  @media (prefers-reduced-motion:reduce){.pin.perto circle.halo{animation:none}}
+  #camada-eu{pointer-events:none}
+  .eu circle{fill:#d92bb0;stroke:#fff;stroke-width:3}
+  .eu text{font-size:13px;font-weight:900;fill:#8c1070}
+  .legenda{display:flex;flex-wrap:wrap;gap:.5rem .9rem;font-size:.9rem;font-weight:700;margin-top:.6rem}
+  .legenda span{display:inline-flex;align-items:center;gap:.35rem}
+  .bolinha{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #999}
+  .controles-mapa{display:flex;gap:.7rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:.8rem}
+  .dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:4px}
+  .dpad button{background:var(--azul-claro);border:2px solid var(--azul);color:var(--azul);border-radius:10px;font-size:1.2rem;font-weight:900}
+  .painel-obra{border-left:6px solid var(--azul);padding-left:1rem}
+  .tag{display:inline-block;border-radius:8px;padding:.05rem .55rem;font-size:.85rem;font-weight:800}
+  .t-andamento{background:var(--azul-claro);color:var(--azul)}
+  .t-atrasada{background:var(--laranja-claro);color:var(--laranja)}
+  .t-paralisada{background:var(--vermelho-claro);color:var(--vermelho)}
+  .t-concluida{background:var(--verde-claro);color:var(--verde)}
+  .filtros{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+  .filtros button{border:2px solid var(--azul);background:#fff;color:var(--azul);border-radius:999px;padding:.25rem .8rem;font-weight:800;font-size:.9rem}
+  .filtros button[aria-pressed="true"]{background:var(--azul);color:#fff}
+
+  /* ---------- Formulário ---------- */
+  label{font-weight:800;display:block;margin:.9rem 0 .25rem}
+  select,textarea,input[type="text"]{
+    width:100%;border:2px solid #b8c4cd;border-radius:12px;padding:.7rem .8rem;
+    font-family:inherit;font-size:1.05rem;background:#fff;color:var(--tinta);
+  }
+  select:focus,textarea:focus{border-color:var(--azul)}
+  .erro-campo{color:var(--vermelho);font-weight:800;font-size:.95rem;margin-top:.25rem;display:none}
+  .campo-invalido select,.campo-invalido textarea{border-color:var(--vermelho);background:var(--vermelho-claro)}
+  .campo-invalido .erro-campo{display:block}
+  .caixa-check{display:flex;align-items:flex-start;gap:.6rem;padding:.55rem .7rem;border:2px solid #d5dde4;border-radius:12px;margin:.4rem 0;font-weight:700;cursor:pointer;background:#fff}
+  .caixa-check input{width:22px;height:22px;margin-top:2px;accent-color:var(--azul)}
+  .medidor{height:14px;background:#e3e9ee;border-radius:99px;overflow:hidden;margin-top:.4rem}
+  .medidor>div{height:100%;width:0%;background:var(--laranja);transition:width .3s,background .3s}
+  .dica{background:var(--azul-claro);border-radius:12px;padding:.6rem .8rem;font-size:.95rem;margin-top:.6rem}
+
+  /* ---------- Ranking ---------- */
+  table.rank{width:100%;border-collapse:collapse;font-size:1rem}
+  table.rank th{text-align:left;font-size:.85rem;color:var(--cinza);text-transform:uppercase;letter-spacing:.4px;padding:.3rem .5rem}
+  table.rank td{padding:.5rem;border-top:1px solid #e7edf2;font-weight:700}
+  table.rank tr.eu-linha td{background:#fff6d8;border-top:2px solid var(--amarelo);border-bottom:2px solid var(--amarelo);font-weight:900}
+  .pos-medalha{font-size:1.2rem}
+
+  /* ---------- Aprender ---------- */
+  details.licao{background:#fff;border:1px solid #e2e8ee;border-radius:var(--raio);margin-bottom:.7rem;overflow:hidden}
+  details.licao summary{padding:.9rem 1.1rem;font-weight:900;font-size:1.08rem;cursor:pointer;list-style:none;display:flex;gap:.6rem;align-items:center}
+  details.licao summary::-webkit-details-marker{display:none}
+  details.licao .corpo{padding:0 1.1rem 1rem}
+  .quiz-ops{display:grid;gap:.5rem;margin-top:.5rem}
+  .quiz-ops button{text-align:left;border:2px solid #b8c4cd;background:#fff;border-radius:12px;padding:.6rem .8rem;font-weight:700}
+  .quiz-ops button.certa{border-color:var(--verde);background:var(--verde-claro)}
+  .quiz-ops button.errada{border-color:var(--vermelho);background:var(--vermelho-claro)}
+  .feito{color:var(--verde);font-weight:900}
+
+  /* ---------- Perfil ---------- */
+  .grade-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.7rem}
+  .stat{background:var(--azul-claro);border-radius:14px;padding:.7rem;text-align:center}
+  .stat .num{font-size:1.7rem;font-weight:900;color:var(--azul);display:block}
+  .stat .rot{font-size:.85rem;font-weight:800;color:var(--cinza)}
+  .badge{display:inline-flex;align-items:center;gap:.4rem;background:#fff;border:2px solid var(--amarelo);border-radius:999px;padding:.25rem .8rem;font-weight:800;font-size:.92rem;margin:.2rem .2rem 0 0}
+  .badge.trancada{border-color:#ccd4da;color:#9aa6af;filter:grayscale(1)}
+  .linha-denuncia{border-top:1px solid #e7edf2;padding:.7rem 0}
+  .linha-denuncia:first-of-type{border-top:none}
+
+  /* ---------- Toasts ---------- */
+  #toasts{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:.5rem;width:min(94vw,460px)}
+  .toast{
+    background:var(--azul-escuro);color:#fff;border-radius:14px;padding:.8rem 1rem;font-weight:800;
+    box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;gap:.6rem;align-items:flex-start;
+    animation:subir .25s ease-out;
+  }
+  .toast.sucesso{background:var(--verde)}
+  .toast.alerta{background:var(--laranja)}
+  .toast .btn.mini{background:#fff;color:var(--tinta);box-shadow:none;margin-top:.3rem}
+  @keyframes subir{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.toast{animation:none}}
+
+  .visualmente-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .passos{display:flex;gap:.4rem;justify-content:center;margin:.8rem 0}
+  .passos span{width:12px;height:12px;border-radius:50%;background:#c9d4dd}
+  .passos span.ativo{background:var(--azul);transform:scale(1.2)}
+  .rodape-nota{font-size:.85rem;color:var(--cinza);text-align:center;margin-top:1.2rem}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo" id="topo" hidden>
+  <span class="marca">🔎 Caçadores</span>
+  <div class="chips">
+    <span class="chip pontos" id="chip-pontos" title="Seus pontos">⭐ 0 pts</span>
+    <span class="chip" id="chip-nivel">Nível 1</span>
+    <button class="btn-fonte" id="btn-fonte" aria-label="Aumentar ou diminuir o tamanho da letra" title="Tamanho da letra">A±</button>
+  </div>
+  <div class="xpwrap" aria-hidden="false">
+    <span id="xp-rotulo" style="font-weight:800">XP</span>
+    <div class="xpbar" role="progressbar" aria-labelledby="xp-rotulo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp-barra"><div></div></div>
+    <span id="xp-texto">0 / 50</span>
+  </div>
+</header>
+
+<main id="conteudo">
+
+  <!-- ============ TELA INICIAL ============ -->
+  <section id="tela-inicio">
+    <div class="hero">
+      <span class="lupa" aria-hidden="true">🔎🏗️</span>
+      <span class="selo">Projeto-conceito · Oficina de Gamificação · TCE-PE</span>
+      <h1>Caçadores de Obras Públicas</h1>
+      <p>Um mapa de Pernambuco com as obras públicas perto de você.</p>
+      <p>Visite as obras no seu dia a dia, denuncie problemas e ganhe pontos quando sua denúncia der resultado.</p>
+      <p>Suba no ranking do seu bairro, da sua cidade e do estado — a fiscalização é de todos nós.</p>
+      <button class="btn amarelo grande" id="btn-comecar" style="margin-top:1rem">🚀 Começar a caçar</button>
+    </div>
+    <div class="carta">
+      <h2>Como funciona, em 3 passos</h2>
+      <p><strong>1. Explore</strong> o mapa e encontre obras públicas no seu caminho.</p>
+      <p><strong>2. Fiscalize</strong>: chegou perto, olhou, viu problema? Denuncie em 1 minuto.</p>
+      <p><strong>3. Pontue</strong>: denúncia aceita vale <strong>1 ponto</strong>; denúncia que vira processo vale <strong>+5 pontos</strong>.</p>
+    </div>
+    <p class="rodape-nota">Sem cadastro, sem nome, sem e-mail. Demonstração com dados fictícios de obras.</p>
+  </section>
+
+  <!-- ============ TELA DE TRANSPARÊNCIA DE DADOS ============ -->
+  <section id="tela-dados" hidden>
+    <div class="carta">
+      <h2>📋 Antes de começar: o que registramos</h2>
+      <p>Este app guarda, <strong>somente no seu navegador</strong> (nada vai para a internet):</p>
+      <p>✅ <strong>Quanto tempo</strong> você usa o app — para entendermos o engajamento.</p>
+      <p>✅ <strong>Sua faixa de idade</strong> (se quiser informar) — para adaptarmos a linguagem.</p>
+      <p>✅ <strong>Os municípios das suas denúncias</strong> — para saber onde a fiscalização está ativa.</p>
+      <p>Esses dados sustentam uma decisão do TCE-PE: <strong>reescrever as regras do programa</strong> com base no uso real. Você pode exportar tudo em CSV ou apagar quando quiser, na aba Perfil.</p>
+      <p>🚫 Não pedimos <strong>nome, e-mail nem CPF</strong>. Você joga com um codinome.</p>
+      <label for="sel-idade">Qual a sua faixa de idade? (opcional)</label>
+      <select id="sel-idade">
+        <option value="nao_informada">Prefiro não informar</option>
+        <option value="menos_18">Menos de 18 anos</option>
+        <option value="18_24">18 a 24 anos</option>
+        <option value="25_34">25 a 34 anos</option>
+        <option value="35_44">35 a 44 anos</option>
+        <option value="45_59">45 a 59 anos</option>
+        <option value="60_mais">60 anos ou mais</option>
+      </select>
+      <button class="btn grande" id="btn-aceitar-dados" style="margin-top:1.2rem">Entendi, vamos lá ✔</button>
+    </div>
+  </section>
+
+  <!-- ============ TUTORIAL ============ -->
+  <section id="tela-tutorial" hidden>
+    <div class="carta" style="text-align:center">
+      <div class="passos" id="tutorial-passos" aria-hidden="true"></div>
+      <div id="tutorial-conteudo" role="group" aria-label="Tutorial"></div>
+      <div style="display:flex;gap:.7rem;justify-content:center;margin-top:1.2rem">
+        <button class="btn fantasma" id="btn-tutorial-pular">Pular tutorial</button>
+        <button class="btn amarelo" id="btn-tutorial-avancar">Próximo ➜</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="tela-app" hidden>
+
+    <!-- ---- ABA MAPA ---- -->
+    <div id="aba-mapa" role="tabpanel" aria-label="Mapa de obras">
+      <div class="carta" style="padding:.9rem">
+        <h2 style="font-size:1.2rem">🗺️ Mapa de Pernambuco <span style="font-weight:700;color:var(--cinza);font-size:.9rem">(obras fictícias de demonstração)</span></h2>
+        <div class="filtros" role="group" aria-label="Filtrar obras por situação">
+          <button data-filtro="todas" aria-pressed="true">Todas</button>
+          <button data-filtro="em_andamento" aria-pressed="false">Em andamento</button>
+          <button data-filtro="atrasada" aria-pressed="false">Atrasadas</button>
+          <button data-filtro="paralisada" aria-pressed="false">Paralisadas</button>
+          <button data-filtro="concluida" aria-pressed="false">Concluídas</button>
+        </div>
+        <div class="mapa-wrap">
+          <svg id="mapa" viewBox="0 0 1000 400" role="img" aria-label="Mapa estilizado de Pernambuco com a posição das obras públicas. Use a lista de obras abaixo para navegar por teclado.">
+            <!-- contorno do estado (estilizado, didático) -->
+            <path class="estado" d="M930,58 L931,108 L926,152 L913,193 L893,235 L886,271
+              L832,264 L772,285 L718,278 L664,306 L611,292 L530,264 L470,299 L423,264
+              L329,221 L248,264 L208,285 L161,344 L127,327 L101,264 L74,221 L54,172
+              L114,122 L181,72 L248,94 L329,101 L409,115 L476,101 L544,80 L611,58
+              L678,80 L745,115 L799,101 L852,80 L906,58 Z"/>
+            <!-- divisas de região (aproximadas, didáticas) -->
+            <path class="divisa" d="M846,74 L868,268"/>
+            <path class="divisa" d="M760,108 L750,282"/>
+            <path class="divisa" d="M617,62 L600,296"/>
+            <path class="divisa" d="M382,108 L400,290"/>
+            <text class="rotulo-regiao" x="880" y="46">RMR</text>
+            <text class="rotulo-regiao" x="778" y="46">Mata</text>
+            <text class="rotulo-regiao" x="655" y="46">Agreste</text>
+            <text class="rotulo-regiao" x="470" y="46">Sertão</text>
+            <text class="rotulo-regiao" x="150" y="46">V. S. Francisco</text>
+            <!-- inset Fernando de Noronha -->
+            <rect x="880" y="316" width="108" height="72" rx="10" fill="#dcecf7" stroke="#8fa8bc" stroke-dasharray="5 5"></rect>
+            <text class="rotulo-regiao" x="888" y="382" style="font-size:11px">F. de Noronha</text>
+            <g id="camada-pins"></g>
+            <g id="camada-eu"></g>
+          </svg>
+        </div>
+        <div class="legenda" aria-hidden="true">
+          <span><span class="bolinha" style="background:#1266ad"></span> Em andamento</span>
+          <span><span class="bolinha" style="background:#e07b00"></span> Atrasada</span>
+          <span><span class="bolinha" style="background:#c62828"></span> Paralisada</span>
+          <span><span class="bolinha" style="background:#2e9e53"></span> Concluída</span>
+          <span><span class="bolinha" style="background:#d92bb0"></span> Você</span>
+        </div>
+        <div class="controles-mapa">
+          <div>
+            <p style="font-weight:800;margin:0">🚶 Ande pelo mapa</p>
+            <p style="font-size:.9rem;color:var(--cinza);margin:0">Toque no mapa para ir a um lugar, use as setas, ou ligue o GPS.</p>
+          </div>
+          <div class="dpad" role="group" aria-label="Mover no mapa">
+            <span></span><button id="mv-n" aria-label="Mover para o norte">⬆</button><span></span>
+            <button id="mv-o" aria-label="Mover para o oeste">⬅</button>
+            <button id="mv-s" aria-label="Mover para o sul">⬇</button>
+            <button id="mv-l" aria-label="Mover para o leste">➡</button>
+          </div>
+          <button class="btn mini" id="btn-gps">📡 Usar meu GPS</button>
+        </div>
+      </div>
+
+      <div class="carta painel-obra" id="painel-obra" hidden aria-live="polite"></div>
+
+      <div class="carta">
+        <h3>📍 Obras perto de você</h3>
+        <p style="font-size:.9rem;color:var(--cinza)">Lista acessível por teclado — as mesmas obras do mapa, da mais próxima para a mais distante.</p>
+        <div id="lista-obras"></div>
+      </div>
+    </div>
+
+    <!-- ---- ABA DENUNCIAR ---- -->
+    <div id="aba-denunciar" role="tabpanel" aria-label="Fazer denúncia" hidden>
+      <div class="carta">
+        <h2>📢 Fiscalizar uma obra</h2>
+        <p>Conte o que você viu. Nossa triagem automática avalia se a denúncia tem os requisitos básicos — se tiver, você ganha <strong>1 ponto</strong> na hora. Se ela virar processo, são <strong>+5 pontos</strong>.</p>
+        <form id="form-denuncia" novalidate>
+          <div class="campo" id="campo-obra">
+            <label for="den-obra">Qual obra você está fiscalizando?</label>
+            <select id="den-obra" required></select>
+            <p class="erro-campo" id="erro-obra">Escolha a obra que você quer fiscalizar.</p>
+          </div>
+          <div class="campo" id="campo-categoria">
+            <label for="den-categoria">O que você encontrou? (categoria)</label>
+            <select id="den-categoria" required>
+              <option value="">— escolha uma categoria —</option>
+              <option value="obra_parada">🚧 Obra parada, sem ninguém trabalhando</option>
+              <option value="sem_placa">🪧 Sem placa de identificação da obra</option>
+              <option value="qualidade">🧱 Problema de qualidade (rachadura, material ruim)</option>
+              <option value="seguranca">⚠️ Risco de segurança para quem passa</option>
+              <option value="abandono">🗑️ Material abandonado ou desperdício</option>
+              <option value="outro">❓ Outro problema</option>
+            </select>
+            <p class="erro-campo" id="erro-categoria">Escolha a categoria que melhor descreve o problema.</p>
+          </div>
+          <div class="campo" id="campo-descricao">
+            <label for="den-descricao">Descreva o que você viu</label>
+            <textarea id="den-descricao" rows="4" required minlength="30"
+              placeholder="Exemplo: Passei hoje às 8h em frente à obra e não havia nenhum trabalhador. O tapume está caído na calçada e as ferragens estão expostas à chuva."></textarea>
+            <p class="erro-campo" id="erro-descricao">Descreva com pelo menos 30 letras — diga o que viu, quando e onde. Isso ajuda a triagem a aceitar sua denúncia.</p>
+          </div>
+          <p style="font-weight:800;margin-top:.9rem">Fortaleça sua denúncia (opcional):</p>
+          <label class="caixa-check"><input type="checkbox" id="chk-local"> Estive no local pessoalmente</label>
+          <label class="caixa-check"><input type="checkbox" id="chk-data"> Informei dia e horário na descrição</label>
+          <label class="caixa-check"><input type="checkbox" id="chk-detalhe"> Descrevi um ponto de referência (rua, esquina, portão)</label>
+          <label class="caixa-check"><input type="checkbox" id="chk-foto"> Tenho foto ou vídeo do problema</label>
+          <p style="font-weight:800;margin-top:.8rem;margin-bottom:0">Força da denúncia: <span id="qualidade-num">0</span>/100</p>
+          <div class="medidor" aria-hidden="true"><div id="qualidade-barra"></div></div>
+          <p class="dica" id="qualidade-dica">💡 Dica: quanto mais completa a denúncia, maior a chance de virar processo (+5 pontos).</p>
+          <button type="submit" class="btn grande" style="margin-top:1rem" id="btn-enviar-denuncia">Enviar para a triagem 🔍</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ---- ABA RANKING ---- -->
+    <div id="aba-ranking" role="tabpanel" aria-label="Ranking" hidden>
+      <div class="carta">
+        <h2>🏆 Ranking dos Caçadores</h2>
+        <p style="font-size:.92rem;color:var(--cinza)">Nesta demonstração, os outros caçadores são simulados. Numa versão real, seriam cidadãos de verdade.</p>
+        <p style="font-weight:800;margin-bottom:.2rem">Onde comparar:</p>
+        <div class="filtros" role="group" aria-label="Escopo do ranking">
+          <button data-escopo="bairro" aria-pressed="false">Meu bairro</button>
+          <button data-escopo="cidade" aria-pressed="true">Minha cidade</button>
+          <button data-escopo="estado" aria-pressed="false">Pernambuco</button>
+          <button data-escopo="livre" aria-pressed="false">Livre (geral)</button>
+        </div>
+        <p style="font-weight:800;margin-bottom:.2rem">Período:</p>
+        <div class="filtros" role="group" aria-label="Período do ranking">
+          <button data-periodo="30" aria-pressed="true">Mensal</button>
+          <button data-periodo="90" aria-pressed="false">Trimestral</button>
+          <button data-periodo="180" aria-pressed="false">Semestral</button>
+          <button data-periodo="365" aria-pressed="false">Anual</button>
+        </div>
+        <div id="ranking-tabela" aria-live="polite"></div>
+      </div>
+      <div class="carta">
+        <h3>🤝 Ranking de equipes (por região)</h3>
+        <p style="font-size:.95rem">Você joga pela equipe <strong id="minha-equipe-nome">—</strong>. Cada denúncia sua soma para a sua região. <button class="btn mini fantasma" id="btn-trocar-equipe">Trocar de equipe</button></p>
+        <div id="ranking-equipes"></div>
+      </div>
+    </div>
+
+    <!-- ---- ABA APRENDER ---- -->
+    <div id="aba-aprender" role="tabpanel" aria-label="Aprender sobre obras públicas" hidden>
+      <div class="carta" style="background:var(--azul);color:#fff">
+        <h2>🎓 Escola de Obras</h2>
+        <p>Entenda como funciona uma obra pública, sem juridiquês. Cada lição lida vale <strong>+5 XP</strong>; acertar o desafio vale <strong>+10 XP</strong>.</p>
+        <p style="font-weight:900" id="progresso-licoes">0 de 6 lições concluídas</p>
+      </div>
+      <div id="lista-licoes"></div>
+    </div>
+
+    <!-- ---- ABA PERFIL ---- -->
+    <div id="aba-perfil" role="tabpanel" aria-label="Meu perfil" hidden>
+      <div class="carta">
+        <h2 id="perfil-codinome">🕵️ Caçador(a)</h2>
+        <p style="margin-top:-.3rem"><span class="tag t-andamento" id="perfil-nivel-nome">Observador(a)</span> · equipe <strong id="perfil-equipe">—</strong> <button class="btn mini fantasma" id="btn-trocar-codinome">Trocar codinome</button></p>
+        <div class="grade-stats" style="margin-top:.8rem">
+          <div class="stat"><span class="num" id="st-pontos">0</span><span class="rot">pontos</span></div>
+          <div class="stat"><span class="num" id="st-denuncias">0</span><span class="rot">denúncias</span></div>
+          <div class="stat"><span class="num" id="st-processos">0</span><span class="rot">viraram processo</span></div>
+          <div class="stat"><span class="num" id="st-obras">0</span><span class="rot">obras visitadas</span></div>
+        </div>
+      </div>
+      <div class="carta">
+        <h3>🎖️ Conquistas</h3>
+        <div id="lista-badges"></div>
+      </div>
+      <div class="carta">
+        <h3>📢 Minhas denúncias</h3>
+        <div id="lista-denuncias"><p>Você ainda não fez nenhuma denúncia. Vá ao mapa e escolha uma obra!</p></div>
+      </div>
+      <div class="carta">
+        <h3>🔒 Meus dados (ficam só neste navegador)</h3>
+        <p>⏱️ Tempo total no app: <strong id="dado-tempo">0 min</strong> em <strong id="dado-sessoes">1</strong> visita(s)</p>
+        <p>🎂 Faixa de idade informada: <strong id="dado-idade">não informada</strong></p>
+        <p>🏙️ Município com mais denúncias suas: <strong id="dado-municipio">— ainda nenhuma —</strong></p>
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.8rem">
+          <button class="btn mini" id="btn-exportar">⬇️ Exportar CSV</button>
+          <button class="btn mini fantasma" id="btn-apagar" style="border-color:var(--vermelho);color:var(--vermelho)">🗑️ Apagar todos os meus dados</button>
+        </div>
+      </div>
+      <p class="rodape-nota">Caçadores de Obras Públicas — projeto-conceito criado por Janus Lima, Juliana Assis e Jorge Bandeira (Equipe X) na oficina de gamificação do TCE-PE. Obras e rankings são fictícios, para demonstração.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="abas" id="abas" hidden role="tablist" aria-label="Navegação principal">
+  <button role="tab" data-aba="mapa" aria-selected="true"><span class="ic" aria-hidden="true">🗺️</span>Mapa</button>
+  <button role="tab" data-aba="denunciar" aria-selected="false"><span class="ic" aria-hidden="true">📢</span>Denunciar</button>
+  <button role="tab" data-aba="ranking" aria-selected="false"><span class="ic" aria-hidden="true">🏆</span>Ranking</button>
+  <button role="tab" data-aba="aprender" aria-selected="false"><span class="ic" aria-hidden="true">🎓</span>Aprender</button>
+  <button role="tab" data-aba="perfil" aria-selected="false"><span class="ic" aria-hidden="true">🕵️</span>Perfil</button>
+</nav>
+
+<div id="toasts" aria-live="polite" aria-label="Notificações"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Caçadores de Obras Públicas — app estático, sem backend.
+   Todos os dados ficam em localStorage. Obras e rankings são fictícios.
+   ===================================================================== */
+
+// ---------------------- Dados: obras fictícias ----------------------
+const OBRAS = [
+  {id:'o01', nome:'Reforma da Escola Municipal Santa Rita', municipio:'Recife', regiao:'RMR', tipo:'Educação', status:'atrasada', valor:'R$ 2,3 milhões', prazo:'dez/2025 (vencido)', lat:-8.052, lon:-34.885, desc:'Reforma geral de 12 salas de aula, quadra e refeitório.'},
+  {id:'o02', nome:'UPA da Várzea', municipio:'Recife', regiao:'RMR', tipo:'Saúde', status:'em_andamento', valor:'R$ 8,1 milhões', prazo:'jun/2027', lat:-8.045, lon:-34.965, desc:'Construção de Unidade de Pronto Atendimento com 20 leitos.'},
+  {id:'o03', nome:'Requalificação da Orla de Olinda', municipio:'Olinda', regiao:'RMR', tipo:'Urbanização', status:'paralisada', valor:'R$ 5,6 milhões', prazo:'mar/2026', lat:-8.008, lon:-34.852, desc:'Calçadão, ciclovia e iluminação em 3 km de orla.'},
+  {id:'o04', nome:'Habitacional Vila Esperança', municipio:'Jaboatão dos Guararapes', regiao:'RMR', tipo:'Habitação', status:'em_andamento', valor:'R$ 14 milhões', prazo:'out/2027', lat:-8.112, lon:-35.015, desc:'240 unidades habitacionais com área de lazer.'},
+  {id:'o05', nome:'Ponte sobre o Rio Goiana', municipio:'Goiana', regiao:'Mata', tipo:'Mobilidade', status:'atrasada', valor:'R$ 11 milhões', prazo:'ago/2025 (vencido)', lat:-7.560, lon:-35.000, desc:'Ponte de 180 m ligando os dois lados da cidade.'},
+  {id:'o06', nome:'Creche Municipal de Igarassu', municipio:'Igarassu', regiao:'RMR', tipo:'Educação', status:'em_andamento', valor:'R$ 1,9 milhão', prazo:'fev/2027', lat:-7.834, lon:-34.906, desc:'Creche para 120 crianças em período integral.'},
+  {id:'o07', nome:'Saneamento do Centro do Cabo', municipio:'Cabo de Santo Agostinho', regiao:'RMR', tipo:'Saneamento', status:'paralisada', valor:'R$ 9,4 milhões', prazo:'mai/2026', lat:-8.288, lon:-35.030, desc:'Rede de esgoto para 8 mil famílias.'},
+  {id:'o08', nome:'Adutora de Vitória de Santo Antão', municipio:'Vitória de Santo Antão', regiao:'Mata', tipo:'Saneamento', status:'em_andamento', valor:'R$ 6,2 milhões', prazo:'nov/2026', lat:-8.118, lon:-35.293, desc:'Adutora de 14 km para reforçar o abastecimento.'},
+  {id:'o09', nome:'Ampliação do Hospital Regional de Palmares', municipio:'Palmares', regiao:'Mata', tipo:'Saúde', status:'atrasada', valor:'R$ 12 milhões', prazo:'jan/2026 (vencido)', lat:-8.683, lon:-35.590, desc:'Nova ala com 40 leitos e centro cirúrgico.'},
+  {id:'o10', nome:'Terminal Rodoviário de Caruaru', municipio:'Caruaru', regiao:'Agreste', tipo:'Mobilidade', status:'em_andamento', valor:'R$ 7,8 milhões', prazo:'set/2026', lat:-8.284, lon:-35.976, desc:'Novo terminal com 22 plataformas.'},
+  {id:'o11', nome:'Escola Técnica de Bezerros', municipio:'Bezerros', regiao:'Agreste', tipo:'Educação', status:'concluida', valor:'R$ 4,5 milhões', prazo:'entregue em mai/2026', lat:-8.233, lon:-35.752, desc:'Escola técnica com 8 laboratórios. Concluída — avalie a qualidade!'},
+  {id:'o12', nome:'Praça da Juventude de Surubim', municipio:'Surubim', regiao:'Agreste', tipo:'Urbanização', status:'em_andamento', valor:'R$ 1,2 milhão', prazo:'dez/2026', lat:-7.833, lon:-35.755, desc:'Praça com quadra, skate park e academia ao ar livre.'},
+  {id:'o13', nome:'Estrada Carpina–Limoeiro (PE-095)', municipio:'Carpina', regiao:'Mata', tipo:'Mobilidade', status:'atrasada', valor:'R$ 18 milhões', prazo:'jul/2025 (vencido)', lat:-7.850, lon:-35.250, desc:'Recuperação de 26 km de rodovia.'},
+  {id:'o14', nome:'UPA de Garanhuns', municipio:'Garanhuns', regiao:'Agreste', tipo:'Saúde', status:'em_andamento', valor:'R$ 7,5 milhões', prazo:'abr/2027', lat:-8.890, lon:-36.492, desc:'UPA 24h com raio-X e 18 leitos de observação.'},
+  {id:'o15', nome:'Recuperação da Barragem de Belo Jardim', municipio:'Belo Jardim', regiao:'Agreste', tipo:'Saneamento', status:'paralisada', valor:'R$ 3,8 milhões', prazo:'out/2025', lat:-8.336, lon:-36.424, desc:'Reforço estrutural e novo vertedouro.'},
+  {id:'o16', nome:'Centro de Convenções de Arcoverde', municipio:'Arcoverde', regiao:'Sertão', tipo:'Urbanização', status:'atrasada', valor:'R$ 9,9 milhões', prazo:'nov/2025 (vencido)', lat:-8.424, lon:-37.054, desc:'Centro para 1.500 pessoas com anexo cultural.'},
+  {id:'o17', nome:'Hospital de Afogados da Ingazeira', municipio:'Afogados da Ingazeira', regiao:'Sertão', tipo:'Saúde', status:'em_andamento', valor:'R$ 10 milhões', prazo:'ago/2027', lat:-7.751, lon:-37.640, desc:'Hospital regional do Pajeú, 60 leitos.'},
+  {id:'o18', nome:'Aeródromo de Serra Talhada', municipio:'Serra Talhada', regiao:'Sertão', tipo:'Mobilidade', status:'concluida', valor:'R$ 6,7 milhões', prazo:'entregue em mar/2026', lat:-7.983, lon:-38.300, desc:'Pista ampliada e novo terminal. Concluída — avalie!'},
+  {id:'o19', nome:'Escola de Referência de Salgueiro', municipio:'Salgueiro', regiao:'Sertão', tipo:'Educação', status:'em_andamento', valor:'R$ 5,3 milhões', prazo:'jan/2027', lat:-8.074, lon:-39.119, desc:'Escola integral para 800 estudantes.'},
+  {id:'o20', nome:'Adutora do Pajeú — trecho Floresta', municipio:'Floresta', regiao:'Sertão', tipo:'Saneamento', status:'atrasada', valor:'R$ 22 milhões', prazo:'jun/2025 (vencido)', lat:-8.601, lon:-38.568, desc:'Trecho de 31 km levando água do São Francisco.'},
+  {id:'o21', nome:'Canal de Cabrobó (requalificação)', municipio:'Cabrobó', regiao:'Vale do São Francisco', tipo:'Saneamento', status:'paralisada', valor:'R$ 4,1 milhões', prazo:'set/2025', lat:-8.514, lon:-39.310, desc:'Revestimento do canal de irrigação.'},
+  {id:'o22', nome:'Gipsoteca Cultural de Araripina', municipio:'Araripina', regiao:'Sertão', tipo:'Urbanização', status:'em_andamento', valor:'R$ 2,1 milhões', prazo:'mai/2027', lat:-7.576, lon:-40.498, desc:'Museu do gesso com espaço de exposições.'},
+  {id:'o23', nome:'Estrada Vicinal de Ouricuri', municipio:'Ouricuri', regiao:'Sertão', tipo:'Mobilidade', status:'atrasada', valor:'R$ 3,4 milhões', prazo:'fev/2026 (vencido)', lat:-7.882, lon:-40.082, desc:'Pavimentação de 12 km de acesso à zona rural.'},
+  {id:'o24', nome:'Novo campus universitário de Petrolina', municipio:'Petrolina', regiao:'Vale do São Francisco', tipo:'Educação', status:'em_andamento', valor:'R$ 35 milhões', prazo:'dez/2027', lat:-9.389, lon:-40.503, desc:'Campus com 6 blocos de ensino e biblioteca.'},
+  {id:'o25', nome:'Reforma do Porto de Santo Antônio', municipio:'Fernando de Noronha', regiao:'RMR', tipo:'Mobilidade', status:'atrasada', valor:'R$ 15 milhões', prazo:'abr/2026 (vencido)', lat:-3.840, lon:-32.408, desc:'Reforma do píer e da área de desembarque da ilha.', noronha:true},
+];
+
+const CATEGORIAS = {
+  obra_parada:'Obra parada', sem_placa:'Sem placa de identificação', qualidade:'Problema de qualidade',
+  seguranca:'Risco de segurança', abandono:'Material abandonado', outro:'Outro problema'
+};
+const STATUS_ROTULO = {em_andamento:'Em andamento', atrasada:'Atrasada', paralisada:'Paralisada', concluida:'Concluída'};
+const STATUS_COR = {em_andamento:'#1266ad', atrasada:'#e07b00', paralisada:'#c62828', concluida:'#2e9e53'};
+const TIPO_ICONE = {'Educação':'🏫','Saúde':'🏥','Mobilidade':'🛣️','Saneamento':'🚰','Urbanização':'🏞️','Habitação':'🏘️'};
+
+const EQUIPES = ['RMR','Mata','Agreste','Sertão','Vale do São Francisco'];
+
+const NIVEIS = [
+  {xp:0,   nome:'Observador(a)'},
+  {xp:50,  nome:'Vigia de Rua'},
+  {xp:150, nome:'Fiscal de Bairro'},
+  {xp:300, nome:'Guardião(ã) da Cidade'},
+  {xp:500, nome:'Caçador(a) de Obras'},
+  {xp:800, nome:'Lenda de Pernambuco'},
+];
+
+const CODINOMES = ['Lupa do Capibaribe','Olho do Agreste','Sentinela do Sertão','Farol de Boa Viagem','Radar do Pajeú','Vigia do Velho Chico','Guardião do Frevo','Atalaia da Caatinga','Binóculo de Olinda','Faro do Ipojuca'];
+
+// Caçadores simulados para o ranking (nomes fictícios, pontos-base mensais)
+const BOTS = [
+  {n:'Maria do Frevo', m:'Recife', b:'Boa Vista', e:'RMR', p:14},
+  {n:'Seu Zé da Esquina', m:'Recife', b:'Boa Vista', e:'RMR', p:9},
+  {n:'Dandara Vigilante', m:'Recife', b:'Casa Amarela', e:'RMR', p:21},
+  {n:'Careca do Ibura', m:'Recife', b:'Ibura', e:'RMR', p:6},
+  {n:'Lia de Olinda', m:'Olinda', b:'Carmo', e:'RMR', p:17},
+  {n:'Pedrinho Fiscal', m:'Jaboatão dos Guararapes', b:'Piedade', e:'RMR', p:11},
+  {n:'Tia Socorro', m:'Paulista', b:'Janga', e:'RMR', p:8},
+  {n:'Galo da Madrugada', m:'Recife', b:'São José', e:'RMR', p:26},
+  {n:'Rosa de Goiana', m:'Goiana', b:'Centro', e:'Mata', p:12},
+  {n:'Vaqueiro do Brejo', m:'Palmares', b:'Centro', e:'Mata', p:7},
+  {n:'Nina de Vitória', m:'Vitória de Santo Antão', b:'Matriz', e:'Mata', p:15},
+  {n:'Chico Carpina', m:'Carpina', b:'Centro', e:'Mata', p:10},
+  {n:'Rei do Forró', m:'Caruaru', b:'Maurício de Nassau', e:'Agreste', p:24},
+  {n:'Bia do Alto Moura', m:'Caruaru', b:'Alto do Moura', e:'Agreste', p:13},
+  {n:'Mestre Vitalino Jr.', m:'Bezerros', b:'Centro', e:'Agreste', p:9},
+  {n:'Duda de Garanhuns', m:'Garanhuns', b:'Heliópolis', e:'Agreste', p:19},
+  {n:'Serra Negra', m:'Belo Jardim', b:'Centro', e:'Agreste', p:5},
+  {n:'Xique-Xique', m:'Arcoverde', b:'Centro', e:'Sertão', p:16},
+  {n:'Asa Branca', m:'Serra Talhada', b:'Bom Jesus', e:'Sertão', p:22},
+  {n:'Lampião da Fiscalização', m:'Serra Talhada', b:'Centro', e:'Sertão', p:18},
+  {n:'Maria Bonita 2.0', m:'Salgueiro', b:'Centro', e:'Sertão', p:14},
+  {n:'Juá do Araripe', m:'Araripina', b:'Centro', e:'Sertão', p:8},
+  {n:'Beira-Rio', m:'Petrolina', b:'Orla', e:'Vale do São Francisco', p:20},
+  {n:'Uva e Vinho', m:'Petrolina', b:'Areia Branca', e:'Vale do São Francisco', p:12},
+  {n:'Ilha do Massangano', m:'Petrolina', b:'Centro', e:'Vale do São Francisco', p:7},
+  {n:'Mandacaru Atento', m:'Cabrobó', b:'Centro', e:'Vale do São Francisco', p:10},
+];
+const PERIODO_FATOR = {30:1, 90:2.6, 180:5.1, 365:9.4};
+
+// ---------------------- Lições da Escola de Obras ----------------------
+const LICOES = [
+  {id:'l1', titulo:'O que é uma obra pública?', emoji:'🏗️',
+   texto:'É toda construção ou reforma paga com dinheiro público — o dinheiro dos seus impostos. Escola, posto de saúde, estrada, praça: se foi o governo que contratou, é obra pública. Por isso você tem todo o direito de acompanhar.',
+   pergunta:'Quem paga, no fim das contas, por uma obra pública?', ops:['A empreiteira','Todos nós, com impostos','O prefeito, do bolso dele'], certa:1},
+  {id:'l2', titulo:'Como uma obra começa: a licitação', emoji:'📜',
+   texto:'Antes de construir, o governo faz uma licitação: uma competição entre empresas para ver quem faz o serviço pelo melhor preço e com qualidade. A empresa vencedora assina um contrato com prazo e valor definidos. Se o prazo estoura ou o valor cresce sem explicação, é sinal de alerta.',
+   pergunta:'Para que serve a licitação?', ops:['Escolher a empresa amiga do gestor','Escolher a melhor proposta em competição aberta','Atrasar o início da obra'], certa:1},
+  {id:'l3', titulo:'A placa da obra é sua amiga', emoji:'🪧',
+   texto:'Toda obra pública deve ter uma placa dizendo: o que está sendo feito, quanto custa, qual empresa executa e qual o prazo. Obra sem placa é irregular — e é uma das denúncias mais fáceis de fazer. Tire foto e denuncie!',
+   pergunta:'O que uma obra sem placa indica?', ops:['Que a obra é particular','Uma irregularidade que pode ser denunciada','Que a obra já acabou'], certa:1},
+  {id:'l4', titulo:'Obra parada custa caro', emoji:'⏸️',
+   texto:'Quando uma obra para, o prejuízo é triplo: o serviço não chega (a escola não abre), o que já foi construído se deteriora com chuva e sol, e retomar depois custa mais caro. Por isso avisar cedo que uma obra parou é tão valioso.',
+   pergunta:'Por que denunciar obra parada logo cedo?', ops:['Para multar os operários','Porque quanto antes se age, menor o prejuízo','Não faz diferença'], certa:1},
+  {id:'l5', titulo:'Quem fiscaliza as obras?', emoji:'🏛️',
+   texto:'Vários órgãos fiscalizam: o próprio órgão que contratou, os Tribunais de Contas (como o TCE-PE, que fiscaliza o dinheiro do estado e dos municípios de Pernambuco), o Ministério Público — e você, cidadão! A denúncia do cidadão muitas vezes é o primeiro alerta que chega aos fiscais.',
+   pergunta:'Qual órgão fiscaliza as contas dos municípios de Pernambuco?', ops:['TCE-PE','IBGE','Detran'], certa:0},
+  {id:'l6', titulo:'Como fazer uma denúncia campeã', emoji:'🏅',
+   texto:'Uma boa denúncia responde: O QUÊ (o problema), ONDE (endereço ou referência), QUANDO (dia e hora em que você viu) e, se puder, uma FOTO. Denúncia vaga ("a obra tá estranha") é filtrada; denúncia completa vira processo e muda a realidade.',
+   pergunta:'O que NÃO pode faltar numa boa denúncia?', ops:['Opinião política','O quê, onde e quando','Nome do engenheiro'], certa:1},
+];
+
+// ---------------------- Estado ----------------------
+const CHAVE = 'cacadores_v1';
+let S = null; // estado persistido
+
+function estadoInicial(){
+  const cod = CODINOMES[Math.floor(Math.random()*CODINOMES.length)] + ' #' + (100+Math.floor(Math.random()*900));
+  return {
+    consentiu:false, tutorialFeito:false, idade:'nao_informada', codinome:cod,
+    equipe:'RMR', municipioBase:'Recife', bairroBase:'Boa Vista',
+    pontos:0, xp:0, denuncias:[], licoes:{}, quizzes:{},
+    obrasVisitadas:[], badges:[],
+    tempoTotalMs:0, sessoes:0, criadoEm:Date.now(),
+    pos:{lat:-8.052, lon:-34.895},
+  };
+}
+function salvar(){ try{ localStorage.setItem(CHAVE, JSON.stringify(S)); }catch(e){ /* armazenamento cheio ou bloqueado */ } }
+function carregar(){
+  try{
+    const bruto = localStorage.getItem(CHAVE);
+    if(bruto){ S = Object.assign(estadoInicial(), JSON.parse(bruto)); return; }
+  }catch(e){}
+  S = estadoInicial();
+}
+
+// ---------------------- Utilitários ----------------------
+const $ = (sel)=>document.querySelector(sel);
+const $$ = (sel)=>Array.from(document.querySelectorAll(sel));
+
+function toast(msg, tipo, acao){
+  const t = document.createElement('div');
+  t.className = 'toast' + (tipo ? ' '+tipo : '');
+  t.innerHTML = '<span style="font-size:1.3rem" aria-hidden="true">'+(tipo==='sucesso'?'✅':tipo==='alerta'?'📣':'ℹ️')+'</span><div>'+msg+'</div>';
+  if(acao){
+    const b = document.createElement('button');
+    b.className = 'btn mini'; b.textContent = acao.rotulo;
+    b.addEventListener('click', ()=>{ t.remove(); acao.fn(); });
+    t.querySelector('div').appendChild(document.createElement('br'));
+    t.querySelector('div').appendChild(b);
+  }
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .4s'; setTimeout(()=>t.remove(), 450); }, acao?9000:5200);
+}
+
+function distanciaKm(a, b){
+  const R=6371, rad=Math.PI/180;
+  const dLat=(b.lat-a.lat)*rad, dLon=(b.lon-a.lon)*rad;
+  const h=Math.sin(dLat/2)**2 + Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function fmtKm(km){ return km<1 ? Math.round(km*1000)+' m' : (km<10 ? km.toFixed(1) : Math.round(km)) + ' km'; }
+function escaparHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------------------- Projeção do mapa ----------------------
+const LON_MIN=-41.6, LON_MAX=-34.6, LAT_MAX=-7.2, LAT_MIN=-9.6;
+function paraXY(lat, lon){
+  if(lon > -33.5){ // Fernando de Noronha → inset
+    return {x: 934, y: 350};
+  }
+  const x = (lon - LON_MIN) / (LON_MAX - LON_MIN) * 940 + 20;
+  const y = (LAT_MAX - lat) / (LAT_MAX - LAT_MIN) * 340 + 30;
+  return {x, y};
+}
+function paraLatLon(x, y){
+  const lon = (x - 20) / 940 * (LON_MAX - LON_MIN) + LON_MIN;
+  const lat = LAT_MAX - (y - 30) / 340 * (LAT_MAX - LAT_MIN);
+  return {lat, lon};
+}
+
+// ---------------------- Níveis e XP ----------------------
+function nivelAtual(){
+  let n = 0;
+  for(let i=0;i<NIVEIS.length;i++){ if(S.xp >= NIVEIS[i].xp) n = i; }
+  return n;
+}
+function ganharXP(qtd, motivo){
+  const antes = nivelAtual();
+  S.xp += qtd;
+  const depois = nivelAtual();
+  salvar(); atualizarTopo();
+  if(depois > antes){
+    toast('🎉 <strong>Você subiu de nível!</strong> Agora você é <strong>'+NIVEIS[depois].nome+'</strong>. Caçadores de nível alto têm prioridade na análise das denúncias.', 'sucesso');
+  } else if(motivo){
+    toast('+'+qtd+' XP — '+motivo, 'sucesso');
+  }
+}
+function ganharPontos(qtd, motivo){
+  S.pontos += qtd;
+  salvar(); atualizarTopo();
+  toast('⭐ <strong>+'+qtd+' ponto'+(qtd>1?'s':'')+'!</strong> '+motivo, 'sucesso');
+}
+
+function atualizarTopo(){
+  $('#chip-pontos').textContent = '⭐ ' + S.pontos + ' pts';
+  const n = nivelAtual();
+  $('#chip-nivel').textContent = 'Nível ' + (n+1) + ' · ' + NIVEIS[n].nome;
+  const base = NIVEIS[n].xp;
+  const alvo = (NIVEIS[n+1] ? NIVEIS[n+1].xp : NIVEIS[n].xp + 200);
+  const pct = Math.min(100, Math.round((S.xp - base) / (alvo - base) * 100));
+  $('#xp-barra').setAttribute('aria-valuenow', pct);
+  $('#xp-barra > div, #xp-barra div') && ($('#xp-barra').firstElementChild.style.width = pct + '%');
+  $('#xp-texto').textContent = S.xp + ' / ' + alvo + ' XP';
+}
+
+// ---------------------- Conquistas ----------------------
+const BADGES = [
+  {id:'b1', nome:'Primeira denúncia', emoji:'🥇', teste:()=>S.denuncias.length>=1},
+  {id:'b2', nome:'Fiscal frequente (5 denúncias)', emoji:'🔥', teste:()=>S.denuncias.length>=5},
+  {id:'b3', nome:'Gerou um processo', emoji:'⚖️', teste:()=>S.denuncias.some(d=>d.status==='processo')},
+  {id:'b4', nome:'Primeira lição', emoji:'📖', teste:()=>Object.keys(S.licoes).length>=1},
+  {id:'b5', nome:'Formado na Escola de Obras', emoji:'🎓', teste:()=>Object.keys(S.licoes).length>=LICOES.length},
+  {id:'b6', nome:'Explorador (5 obras visitadas)', emoji:'🧭', teste:()=>S.obrasVisitadas.length>=5},
+  {id:'b7', nome:'Pé no Sertão', emoji:'🌵', teste:()=>S.obrasVisitadas.some(id=>{const o=OBRAS.find(x=>x.id===id); return o && o.lon < -37;})},
+];
+function checarBadges(){
+  BADGES.forEach(b=>{
+    if(!S.badges.includes(b.id) && b.teste()){
+      S.badges.push(b.id); salvar();
+      toast(b.emoji+' <strong>Conquista desbloqueada:</strong> '+b.nome+'!', 'sucesso');
+      ganharXP(15);
+    }
+  });
+  renderBadges();
+}
+function renderBadges(){
+  const alvo = $('#lista-badges'); if(!alvo) return;
+  alvo.innerHTML = BADGES.map(b=>{
+    const tem = S.badges.includes(b.id);
+    return '<span class="badge'+(tem?'':' trancada')+'" '+(tem?'':'title="Ainda bloqueada"')+'>'+b.emoji+' '+b.nome+(tem?'':' 🔒')+'</span>';
+  }).join('');
+}
+
+// ---------------------- Navegação de telas ----------------------
+function mostrarTela(id){
+  ['tela-inicio','tela-dados','tela-tutorial','tela-app'].forEach(t=>{ $('#'+t).hidden = (t!==id); });
+  const noApp = id==='tela-app';
+  $('#topo').hidden = !noApp;
+  $('#abas').hidden = !noApp;
+  window.scrollTo(0,0);
+}
+function mostrarAba(nome, foco){
+  $$('#abas [role="tab"]').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.aba===nome)));
+  ['mapa','denunciar','ranking','aprender','perfil'].forEach(a=>{ $('#aba-'+a).hidden = (a!==nome); });
+  window.scrollTo(0,0);
+  if(nome==='ranking') renderRanking();
+  if(nome==='perfil') renderPerfil();
+  if(foco){ const el=$(foco); if(el) el.focus(); }
+}
+
+// ---------------------- Tutorial ----------------------
+const TUTORIAL = [
+  {emoji:'🗺️', titulo:'1. O mapa é o seu território', texto:'As obras públicas de Pernambuco aparecem como pontos coloridos no mapa. Azul: em andamento. Laranja: atrasada. Vermelho: paralisada. Verde: concluída. Toque num ponto para conhecer a obra.'},
+  {emoji:'🚶', titulo:'2. Ande e receba alertas', texto:'Seu ponto rosa mostra onde você está. Ande pelo mapa (ou use o GPS de verdade) e, quando chegar perto de uma obra, o app avisa: "tem uma obra aqui perto, que tal dar uma olhada?" Fiscalize no caminho do trabalho, da escola, do futebol.'},
+  {emoji:'📢', titulo:'3. Viu problema? Denuncie', texto:'Obra parada, sem placa, com rachadura? Escolha a categoria, descreva o que viu e envie. Nossa triagem automática confere os requisitos: denúncia aceita = 1 ponto na hora. Se ela virar processo de fiscalização = +5 pontos.'},
+  {emoji:'🏆', titulo:'4. Suba no ranking, vista a camisa da sua região', texto:'Compare seus pontos no bairro, na cidade e no estado — por mês, trimestre, semestre ou ano. Suas denúncias também somam para a equipe da sua região. E quanto melhor suas denúncias, mais XP e mais prioridade você ganha.'},
+];
+let tutPasso = 0;
+function renderTutorial(){
+  const p = TUTORIAL[tutPasso];
+  $('#tutorial-conteudo').innerHTML =
+    '<span style="font-size:3.2rem" aria-hidden="true">'+p.emoji+'</span>'+
+    '<h2>'+p.titulo+'</h2><p style="max-width:34rem;margin:.5rem auto">'+p.texto+'</p>';
+  $('#tutorial-passos').innerHTML = TUTORIAL.map((_,i)=>'<span class="'+(i===tutPasso?'ativo':'')+'"></span>').join('');
+  $('#btn-tutorial-avancar').textContent = tutPasso===TUTORIAL.length-1 ? 'Começar! 🚀' : 'Próximo ➜';
+}
+function fecharTutorial(){
+  S.tutorialFeito = true; salvar();
+  mostrarTela('tela-app'); mostrarAba('mapa');
+  atualizarTopo(); renderMapa(); renderListaObras();
+  toast('Bem-vindo(a), <strong>'+escaparHtml(S.codinome)+'</strong>! Toque num ponto do mapa para conhecer sua primeira obra. 🔎');
+}
+
+// ---------------------- Mapa ----------------------
+let filtroStatus = 'todas';
+let obraSelecionada = null;
+let notificadasSessao = [];
+
+function renderMapa(){
+  const camada = $('#camada-pins');
+  camada.innerHTML = '';
+  OBRAS.forEach(o=>{
+    if(filtroStatus!=='todas' && o.status!==filtroStatus) return;
+    const {x,y} = paraXY(o.lat, o.lon);
+    const perto = distanciaKm(S.pos, o) <= 10;
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','pin'+(perto?' perto':''));
+    g.setAttribute('tabindex','0');
+    g.setAttribute('role','button');
+    g.setAttribute('aria-label', o.nome+', '+o.municipio+', situação: '+STATUS_ROTULO[o.status]);
+    g.innerHTML =
+      '<circle class="halo" cx="'+x+'" cy="'+y+'" r="16"></circle>'+
+      '<circle class="nucleo" cx="'+x+'" cy="'+y+'" r="11" fill="'+STATUS_COR[o.status]+'"></circle>'+
+      '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" style="font-size:12px">'+(TIPO_ICONE[o.tipo]||'🏗️')+'</text>';
+    const abrir = (ev)=>{ ev.stopPropagation(); abrirObra(o.id); };
+    g.addEventListener('click', abrir);
+    g.addEventListener('keydown', ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); abrir(ev);} });
+    camada.appendChild(g);
+  });
+  // posição do usuário
+  const eu = $('#camada-eu');
+  const p = paraXY(S.pos.lat, S.pos.lon);
+  eu.innerHTML = '<g class="eu"><circle cx="'+p.x+'" cy="'+p.y+'" r="9"></circle>'+
+    '<text x="'+p.x+'" y="'+(p.y-14)+'" text-anchor="middle">VOCÊ</text></g>';
+}
+
+function abrirObra(id){
+  const o = OBRAS.find(x=>x.id===id); if(!o) return;
+  obraSelecionada = id;
+  if(!S.obrasVisitadas.includes(id)){ S.obrasVisitadas.push(id); salvar(); ganharXP(5,'você conheceu uma obra nova'); checarBadges(); }
+  const d = distanciaKm(S.pos, o);
+  const painel = $('#painel-obra');
+  painel.hidden = false;
+  painel.innerHTML =
+    '<h3 style="margin-bottom:.2rem">'+(TIPO_ICONE[o.tipo]||'🏗️')+' '+escaparHtml(o.nome)+'</h3>'+
+    '<p style="margin:.1rem 0"><span class="tag t-'+o.status.replace('em_andamento','andamento')+'">'+STATUS_ROTULO[o.status]+'</span> · '+escaparHtml(o.municipio)+' · a <strong>'+fmtKm(d)+'</strong> de você</p>'+
+    '<p>'+escaparHtml(o.desc)+'</p>'+
+    '<p style="font-size:.95rem">💰 Valor: <strong>'+o.valor+'</strong> · 📅 Prazo: <strong>'+o.prazo+'</strong></p>'+
+    '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem">'+
+      '<button class="btn mini amarelo" id="btn-fiscalizar-obra">📢 Fiscalizar esta obra</button>'+
+      '<button class="btn mini fantasma" id="btn-ir-obra">🚶 Ir até lá (simular)</button>'+
+      '<button class="btn mini fantasma" id="btn-fechar-obra">Fechar</button>'+
+    '</div>';
+  $('#btn-fiscalizar-obra').addEventListener('click', ()=>{ mostrarAba('denunciar'); $('#den-obra').value = o.id; atualizarQualidade(); $('#den-categoria').focus(); });
+  $('#btn-ir-obra').addEventListener('click', ()=>{ moverPara(o.lat, o.lon, true); });
+  $('#btn-fechar-obra').addEventListener('click', ()=>{ painel.hidden = true; });
+  painel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function moverPara(lat, lon, anunciar){
+  S.pos = {lat, lon}; salvar();
+  renderMapa(); renderListaObras();
+  checarProximidade();
+  if(anunciar) toast('🚶 Você se deslocou no mapa. Obras num raio de 10 km geram alerta.');
+}
+
+function checarProximidade(){
+  OBRAS.forEach(o=>{
+    const d = distanciaKm(S.pos, o);
+    if(d <= 10 && !notificadasSessao.includes(o.id)){
+      notificadasSessao.push(o.id);
+      toast('📣 <strong>Obra por perto!</strong> "'+escaparHtml(o.nome)+'" está a '+fmtKm(d)+' de você. Que tal dar uma olhada?', 'alerta',
+        {rotulo:'Ver obra 🔎', fn:()=>{ mostrarAba('mapa'); abrirObra(o.id); }});
+    }
+  });
+}
+
+function renderListaObras(){
+  const alvo = $('#lista-obras');
+  const ordenadas = OBRAS.slice()
+    .filter(o=>filtroStatus==='todas' || o.status===filtroStatus)
+    .map(o=>({o, d:distanciaKm(S.pos,o)}))
+    .sort((a,b)=>a.d-b.d);
+  alvo.innerHTML = ordenadas.map(({o,d})=>
+    '<div class="linha-denuncia" style="display:flex;justify-content:space-between;gap:.6rem;align-items:center;flex-wrap:wrap">'+
+      '<div><strong>'+(TIPO_ICONE[o.tipo]||'🏗️')+' '+escaparHtml(o.nome)+'</strong><br>'+
+      '<span style="font-size:.9rem;color:var(--cinza)">'+escaparHtml(o.municipio)+' · '+fmtKm(d)+' · </span>'+
+      '<span class="tag t-'+o.status.replace('em_andamento','andamento')+'">'+STATUS_ROTULO[o.status]+'</span></div>'+
+      '<button class="btn mini" data-obra="'+o.id+'">Ver obra</button>'+
+    '</div>').join('');
+  $$('#lista-obras [data-obra]').forEach(b=>b.addEventListener('click', ()=>abrirObra(b.dataset.obra)));
+}
+
+function usarGPS(){
+  if(!navigator.geolocation){ toast('Seu navegador não oferece GPS. Continue no modo simulação. 🚶','alerta'); return; }
+  toast('Pedindo sua localização ao navegador…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude:lat, longitude:lon} = pos.coords;
+    const dentroPE = lat<=-7.0 && lat>=-9.8 && lon<=-34.5 && lon>=-41.8;
+    if(dentroPE){ moverPara(lat, lon, false); toast('📡 GPS ligado! O mapa agora mostra sua posição real.', 'sucesso'); }
+    else { toast('Você parece estar fora de Pernambuco. Sem problema: continue explorando no modo simulação. 🗺️','alerta'); }
+  }, ()=>{ toast('Não conseguimos sua localização (talvez sem permissão). O modo simulação continua funcionando normalmente. 🚶','alerta'); });
+}
+
+// ---------------------- Denúncias ----------------------
+function preencherSelectObras(){
+  const sel = $('#den-obra');
+  const ordenadas = OBRAS.slice().map(o=>({o,d:distanciaKm(S.pos,o)})).sort((a,b)=>a.d-b.d);
+  sel.innerHTML = '<option value="">— escolha a obra —</option>' +
+    ordenadas.map(({o,d})=>'<option value="'+o.id+'">'+escaparHtml(o.nome)+' ('+escaparHtml(o.municipio)+', '+fmtKm(d)+')</option>').join('');
+}
+
+function calcQualidade(){
+  const desc = $('#den-descricao').value.trim();
+  let q = Math.min(40, Math.round(desc.length/3));
+  if($('#chk-local').checked) q += 12;
+  if($('#chk-data').checked) q += 12;
+  if($('#chk-detalhe').checked) q += 12;
+  if($('#chk-foto').checked) q += 18;
+  if($('#den-categoria').value && $('#den-categoria').value!=='outro') q += 6;
+  return Math.min(100, q);
+}
+function atualizarQualidade(){
+  const q = calcQualidade();
+  $('#qualidade-num').textContent = q;
+  const barra = $('#qualidade-barra');
+  barra.style.width = q + '%';
+  barra.style.background = q>=70 ? 'var(--verde)' : q>=40 ? 'var(--amarelo)' : 'var(--laranja)';
+  $('#qualidade-dica').innerHTML = q>=70
+    ? '💪 <strong>Denúncia forte!</strong> Grandes chances de virar processo (+5 pontos).'
+    : q>=40 ? '🙂 Boa! Marque mais itens ou detalhe a descrição para fortalecer.'
+    : '💡 Dica: descreva o que viu, onde e quando — e marque os itens acima que se aplicam.';
+}
+
+function validarCampo(idCampo, condicao){
+  const campo = $('#'+idCampo);
+  campo.classList.toggle('campo-invalido', !condicao);
+  return condicao;
+}
+
+function enviarDenuncia(ev){
+  ev.preventDefault();
+  const obraId = $('#den-obra').value;
+  const cat = $('#den-categoria').value;
+  const desc = $('#den-descricao').value.trim();
+  const okObra = validarCampo('campo-obra', !!obraId);
+  const okCat = validarCampo('campo-categoria', !!cat);
+  const okDesc = validarCampo('campo-descricao', desc.length>=30);
+  if(!(okObra && okCat && okDesc)){
+    const primeiro = !okObra ? '#den-obra' : !okCat ? '#den-categoria' : '#den-descricao';
+    $(primeiro).focus();
+    toast('Quase lá! Corrija os campos marcados em vermelho — cada um explica o que falta. ✍️','alerta');
+    return;
+  }
+  const obra = OBRAS.find(o=>o.id===obraId);
+  const q = calcQualidade();
+  const botao = $('#btn-enviar-denuncia');
+  botao.disabled = true; botao.textContent = '🤖 Triagem automática analisando…';
+  setTimeout(()=>{
+    botao.disabled = false; botao.textContent = 'Enviar para a triagem 🔍';
+    const den = {
+      id:'d'+Date.now(), obraId, obraNome:obra.nome, municipio:obra.municipio, regiao:obra.regiao,
+      categoria:cat, qualidade:q, criadaEm:Date.now(), status:'aceita', pontosGanhos:1
+    };
+    S.denuncias.push(den);
+    salvar();
+    ganharPontos(1, 'Sua denúncia passou na triagem automática: ela tem categoria, obra identificada e descrição suficiente.');
+    ganharXP(10 + Math.round(q/10));
+    checarBadges();
+    // desfecho simulado: denúncias fortes viram processo
+    if(q >= 70){
+      den.viraProcessoEm = Date.now() + 60*1000; // 1 minuto (simulação acelerada)
+      toast('🤖 A triagem classificou sua denúncia como <strong>forte ('+q+'/100)</strong>. Ela foi priorizada — acompanhe no seu Perfil!');
+    } else if(q >= 40){
+      den.respostaEm = Date.now() + 90*1000;
+      toast('🤖 Denúncia encaminhada ao órgão responsável. Você receberá o retorno aqui no app.');
+    } else {
+      toast('🤖 Denúncia registrada. Dica: na próxima, inclua onde e quando você viu o problema — denúncias completas viram processo e valem +5 pontos.');
+    }
+    salvar();
+    $('#form-denuncia').reset();
+    atualizarQualidade();
+    mostrarAba('perfil');
+  }, 1600);
+}
+
+// desfechos pendentes (processo/resposta) — checados periodicamente
+function checarDesfechos(){
+  let mudou = false;
+  const agora = Date.now();
+  S.denuncias.forEach(d=>{
+    if(d.status==='aceita' && d.viraProcessoEm && agora >= d.viraProcessoEm){
+      d.status = 'processo'; d.pontosGanhos = 6; mudou = true;
+      S.pontos += 5;
+      toast('⚖️ <strong>Sua denúncia virou processo de fiscalização!</strong> "'+escaparHtml(d.obraNome)+'" será auditada. <strong>+5 pontos!</strong> Isso é fiscalização cidadã mudando a realidade. 🇧🇷','sucesso');
+      ganharXP(25);
+    } else if(d.status==='aceita' && d.respostaEm && agora >= d.respostaEm){
+      d.status = 'respondida'; mudou = true;
+      toast('📬 O órgão responsável respondeu sua denúncia sobre "'+escaparHtml(d.obraNome)+'": equipe de fiscalização notificada. +5 XP');
+      S.xp += 5;
+    }
+  });
+  if(mudou){ salvar(); atualizarTopo(); checarBadges(); if(!$('#aba-perfil').hidden) renderPerfil(); }
+}
+
+// ---------------------- Ranking ----------------------
+let escopoRank = 'cidade', periodoRank = 30;
+
+function pontosUsuarioNoPeriodo(dias){
+  const corte = Date.now() - dias*24*60*60*1000;
+  return S.denuncias.filter(d=>d.criadaEm >= corte).reduce((s,d)=>s + (d.pontosGanhos||1), 0);
+}
+
+function renderRanking(){
+  const fator = PERIODO_FATOR[periodoRank] || 1;
+  let bots = BOTS.slice();
+  if(escopoRank==='bairro') bots = bots.filter(b=>b.m===S.municipioBase && b.b===S.bairroBase);
+  else if(escopoRank==='cidade') bots = bots.filter(b=>b.m===S.municipioBase);
+  const meusPontos = pontosUsuarioNoPeriodo(periodoRank);
+  const linhas = bots.map(b=>({nome:b.n, municipio:b.m, pontos:Math.round(b.p*fator), eu:false}));
+  linhas.push({nome:S.codinome+' (você)', municipio:S.municipioBase, pontos:meusPontos, eu:true});
+  linhas.sort((a,b)=>b.pontos-a.pontos);
+  const medalhas = ['🥇','🥈','🥉'];
+  const rotuloEscopo = {bairro:'no bairro '+S.bairroBase+' (demo)', cidade:'em '+S.municipioBase, estado:'em Pernambuco', livre:'no ranking geral'}[escopoRank];
+  $('#ranking-tabela').innerHTML =
+    '<p style="margin-top:.8rem">Sua posição '+rotuloEscopo+': <strong>'+(linhas.findIndex(l=>l.eu)+1)+'º lugar</strong> com <strong>'+meusPontos+' ponto(s)</strong> no período.</p>'+
+    '<table class="rank"><thead><tr><th>Pos.</th><th>Caçador(a)</th><th>Município</th><th style="text-align:right">Pontos</th></tr></thead><tbody>'+
+    linhas.map((l,i)=>'<tr class="'+(l.eu?'eu-linha':'')+'"><td class="pos-medalha">'+(medalhas[i]||(i+1)+'º')+'</td><td>'+escaparHtml(l.nome)+'</td><td>'+escaparHtml(l.municipio)+'</td><td style="text-align:right">'+l.pontos+'</td></tr>').join('')+
+    '</tbody></table>';
+  // equipes
+  const somas = {};
+  EQUIPES.forEach(e=>somas[e]=0);
+  BOTS.forEach(b=>{ somas[b.e] += Math.round(b.p*fator); });
+  somas[S.equipe] = (somas[S.equipe]||0) + meusPontos;
+  const eqOrd = EQUIPES.map(e=>({e, p:somas[e]})).sort((a,b)=>b.p-a.p);
+  $('#minha-equipe-nome').textContent = S.equipe;
+  $('#ranking-equipes').innerHTML =
+    '<table class="rank"><tbody>'+
+    eqOrd.map((x,i)=>'<tr class="'+(x.e===S.equipe?'eu-linha':'')+'"><td class="pos-medalha">'+(medalhas[i]||(i+1)+'º')+'</td><td>'+x.e+(x.e===S.equipe?' (sua equipe)':'')+'</td><td style="text-align:right">'+x.p+'</td></tr>').join('')+
+    '</tbody></table>';
+}
+
+// ---------------------- Aprender ----------------------
+function renderLicoes(){
+  const alvo = $('#lista-licoes');
+  alvo.innerHTML = '';
+  LICOES.forEach(li=>{
+    const feita = !!S.licoes[li.id];
+    const det = document.createElement('details');
+    det.className = 'licao';
+    det.innerHTML =
+      '<summary>'+li.emoji+' '+li.titulo+(feita?' <span class="feito">✔ concluída</span>':'')+'</summary>'+
+      '<div class="corpo"><p>'+li.texto+'</p>'+
+      '<p style="font-weight:800;margin-top:.6rem">🧠 Desafio: '+li.pergunta+'</p>'+
+      '<div class="quiz-ops" role="group" aria-label="Alternativas do desafio">'+
+        li.ops.map((op,i)=>'<button data-licao="'+li.id+'" data-i="'+i+'" '+(S.quizzes[li.id]!==undefined?'disabled':'')+
+          ((S.quizzes[li.id]===i) ? (i===li.certa?' class="certa"':' class="errada"') : (S.quizzes[li.id]!==undefined && i===li.certa ? ' class="certa"' : ''))+
+          '>'+op+'</button>').join('')+
+      '</div></div>';
+    det.addEventListener('toggle', ()=>{
+      if(det.open && !S.licoes[li.id]){
+        S.licoes[li.id] = Date.now(); salvar();
+        ganharXP(5, 'lição "'+li.titulo+'" lida');
+        checarBadges(); atualizarProgressoLicoes();
+        const sum = det.querySelector('summary');
+        if(!sum.querySelector('.feito')) sum.insertAdjacentHTML('beforeend',' <span class="feito">✔ concluída</span>');
+      }
+    });
+    alvo.appendChild(det);
+  });
+  $$('#lista-licoes .quiz-ops button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const li = LICOES.find(x=>x.id===b.dataset.licao);
+      const i = Number(b.dataset.i);
+      S.quizzes[li.id] = i; salvar();
+      const irmaos = b.parentElement.querySelectorAll('button');
+      irmaos.forEach(x=>x.disabled=true);
+      if(i===li.certa){ b.classList.add('certa'); ganharXP(10, 'você acertou o desafio!'); }
+      else{ b.classList.add('errada'); irmaos[li.certa].classList.add('certa'); toast('Não foi dessa vez — a resposta certa está marcada em verde. Você ainda ganhou a lição! 💪','alerta'); }
+      atualizarProgressoLicoes();
+    });
+  });
+  atualizarProgressoLicoes();
+}
+function atualizarProgressoLicoes(){
+  $('#progresso-licoes').textContent = Object.keys(S.licoes).length + ' de ' + LICOES.length + ' lições concluídas';
+}
+
+// ---------------------- Perfil, dados e CSV ----------------------
+function municipioMaisDenuncias(){
+  if(!S.denuncias.length) return null;
+  const cont = {};
+  S.denuncias.forEach(d=>{ cont[d.municipio]=(cont[d.municipio]||0)+1; });
+  return Object.entries(cont).sort((a,b)=>b[1]-a[1])[0];
+}
+const IDADE_ROTULO = {nao_informada:'não informada', menos_18:'menos de 18', '18_24':'18 a 24', '25_34':'25 a 34', '35_44':'35 a 44', '45_59':'45 a 59', '60_mais':'60 ou mais'};
+const DEN_STATUS = {aceita:['🟡','Aceita na triagem — em acompanhamento'], processo:['⚖️','Virou processo de fiscalização (+5 pts)'], respondida:['📬','Respondida pelo órgão responsável']};
+
+function renderPerfil(){
+  $('#perfil-codinome').textContent = '🕵️ ' + S.codinome;
+  $('#perfil-nivel-nome').textContent = 'Nível '+(nivelAtual()+1)+' · '+NIVEIS[nivelAtual()].nome;
+  $('#perfil-equipe').textContent = S.equipe;
+  $('#st-pontos').textContent = S.pontos;
+  $('#st-denuncias').textContent = S.denuncias.length;
+  $('#st-processos').textContent = S.denuncias.filter(d=>d.status==='processo').length;
+  $('#st-obras').textContent = S.obrasVisitadas.length;
+  const min = Math.round((S.tempoTotalMs + (Date.now()-inicioSessao)) / 60000);
+  $('#dado-tempo').textContent = min<60 ? min+' min' : Math.floor(min/60)+'h '+(min%60)+'min';
+  $('#dado-sessoes').textContent = S.sessoes;
+  $('#dado-idade').textContent = IDADE_ROTULO[S.idade] || 'não informada';
+  const top = municipioMaisDenuncias();
+  $('#dado-municipio').textContent = top ? top[0]+' ('+top[1]+' denúncia'+(top[1]>1?'s':'')+')' : '— ainda nenhuma —';
+  const alvo = $('#lista-denuncias');
+  if(!S.denuncias.length){
+    alvo.innerHTML = '<p>Você ainda não fez nenhuma denúncia. Vá ao mapa e escolha uma obra! 🗺️</p>';
+  } else {
+    alvo.innerHTML = S.denuncias.slice().reverse().map(d=>{
+      const st = DEN_STATUS[d.status] || ['🟡', d.status];
+      return '<div class="linha-denuncia">'+
+        '<strong>'+escaparHtml(d.obraNome)+'</strong> · '+escaparHtml(d.municipio)+'<br>'+
+        '<span style="font-size:.92rem">'+(CATEGORIAS[d.categoria]||d.categoria)+' · força '+d.qualidade+'/100 · '+new Date(d.criadaEm).toLocaleDateString('pt-BR')+'</span><br>'+
+        '<span style="font-weight:800">'+st[0]+' '+st[1]+'</span>'+
+        (d.status==='aceita' && d.viraProcessoEm ? ' <span style="color:var(--cinza);font-size:.88rem">(análise prioritária em andamento…)</span>':'')+
+        '</div>';
+    }).join('');
+  }
+  renderBadges();
+}
+
+function exportarCSV(){
+  const sep = ';';
+  const linhas = [['categoria','chave','valor'].join(sep)];
+  const min = Math.round((S.tempoTotalMs + (Date.now()-inicioSessao)) / 60000);
+  linhas.push(['resumo','tempo_total_minutos',min].join(sep));
+  linhas.push(['resumo','numero_de_sessoes',S.sessoes].join(sep));
+  linhas.push(['resumo','faixa_de_idade',IDADE_ROTULO[S.idade]||'não informada'].join(sep));
+  linhas.push(['resumo','pontos',S.pontos].join(sep));
+  linhas.push(['resumo','xp',S.xp].join(sep));
+  linhas.push(['resumo','nivel',NIVEIS[nivelAtual()].nome].join(sep));
+  linhas.push(['resumo','total_denuncias',S.denuncias.length].join(sep));
+  const top = municipioMaisDenuncias();
+  linhas.push(['resumo','municipio_com_mais_denuncias', top?top[0]:'nenhum'].join(sep));
+  const cont = {};
+  S.denuncias.forEach(d=>{ cont[d.municipio]=(cont[d.municipio]||0)+1; });
+  Object.entries(cont).forEach(([m,c])=>linhas.push(['denuncias_por_municipio',m,c].join(sep)));
+  S.denuncias.forEach(d=>{
+    linhas.push(['denuncia', new Date(d.criadaEm).toISOString(),
+      '"'+[d.obraNome,d.municipio,CATEGORIAS[d.categoria]||d.categoria,'força '+d.qualidade+'/100',(DEN_STATUS[d.status]||['',d.status])[1]].join(' | ').replace(/"/g,"'")+'"'].join(sep));
+  });
+  const blob = new Blob(['﻿'+linhas.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cacadores-de-obras-meus-dados.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('⬇️ CSV exportado! Se o download não aparecer, verifique as permissões do navegador.','sucesso');
+}
+
+function apagarTudo(){
+  if(confirm('Tem certeza? Isso apaga pontos, denúncias e todo o histórico deste navegador. Não dá para desfazer.')){
+    localStorage.removeItem(CHAVE);
+    location.reload();
+  }
+}
+
+// ---------------------- Tempo de uso ----------------------
+let inicioSessao = Date.now();
+function registrarTempoParcial(){
+  S.tempoTotalMs += Date.now() - inicioSessao;
+  inicioSessao = Date.now();
+  salvar();
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) registrarTempoParcial(); });
+window.addEventListener('pagehide', registrarTempoParcial);
+setInterval(registrarTempoParcial, 30000);
+
+// ---------------------- Equipe / codinome ----------------------
+function trocarEquipe(){
+  const i = EQUIPES.indexOf(S.equipe);
+  S.equipe = EQUIPES[(i+1) % EQUIPES.length];
+  salvar();
+  toast('🤝 Agora você joga pela equipe <strong>'+S.equipe+'</strong>!','sucesso');
+  renderRanking(); if(!$('#aba-perfil').hidden) renderPerfil();
+}
+function trocarCodinome(){
+  const novo = CODINOMES[Math.floor(Math.random()*CODINOMES.length)] + ' #' + (100+Math.floor(Math.random()*900));
+  S.codinome = novo; salvar();
+  toast('🕵️ Seu novo codinome é <strong>'+escaparHtml(novo)+'</strong>.');
+  renderPerfil();
+}
+
+// ---------------------- Tamanho da fonte ----------------------
+const TAMANHOS = ['100%','112%','125%'];
+let idxFonte = 0;
+function alternarFonte(){
+  idxFonte = (idxFonte+1) % TAMANHOS.length;
+  document.documentElement.style.setProperty('--fs', TAMANHOS[idxFonte]);
+  toast('🔠 Tamanho da letra: '+TAMANHOS[idxFonte]);
+}
+
+// ---------------------- Inicialização ----------------------
+function init(){
+  carregar();
+  S.sessoes = (S.sessoes||0) + 1;
+  salvar();
+
+  // fluxo de telas
+  $('#btn-comecar').addEventListener('click', ()=>{
+    if(S.consentiu && S.tutorialFeito){ mostrarTela('tela-app'); mostrarAba('mapa'); atualizarTopo(); renderMapa(); renderListaObras(); }
+    else mostrarTela('tela-dados');
+  });
+  $('#btn-aceitar-dados').addEventListener('click', ()=>{
+    S.consentiu = true;
+    S.idade = $('#sel-idade').value;
+    salvar();
+    toast('Obrigado! Seus dados ficam só neste navegador. 🔒','sucesso');
+    tutPasso = 0; renderTutorial(); mostrarTela('tela-tutorial');
+  });
+  $('#btn-tutorial-avancar').addEventListener('click', ()=>{
+    if(tutPasso < TUTORIAL.length-1){ tutPasso++; renderTutorial(); }
+    else fecharTutorial();
+  });
+  $('#btn-tutorial-pular').addEventListener('click', fecharTutorial);
+
+  // abas
+  $$('#abas [role="tab"]').forEach(b=>b.addEventListener('click', ()=>mostrarAba(b.dataset.aba)));
+
+  // mapa
+  $$('#aba-mapa .filtros [data-filtro]').forEach(b=>b.addEventListener('click', ()=>{
+    filtroStatus = b.dataset.filtro;
+    $$('#aba-mapa .filtros [data-filtro]').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    renderMapa(); renderListaObras();
+  }));
+  $('#mapa').addEventListener('click', ev=>{
+    if(ev.target.closest('.pin')) return;
+    const svg = $('#mapa');
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    if(p.x>=880 && p.x<=988 && p.y>=316 && p.y<=388){ moverPara(-3.84,-32.41,true); return; } // inset Noronha
+    const geo = paraLatLon(p.x, p.y);
+    moverPara(geo.lat, geo.lon, true);
+  });
+  const PASSO = 0.08; // ~9 km
+  $('#mv-n').addEventListener('click', ()=>moverPara(S.pos.lat+PASSO, S.pos.lon, false));
+  $('#mv-s').addEventListener('click', ()=>moverPara(S.pos.lat-PASSO, S.pos.lon, false));
+  $('#mv-o').addEventListener('click', ()=>moverPara(S.pos.lat, S.pos.lon-PASSO, false));
+  $('#mv-l').addEventListener('click', ()=>moverPara(S.pos.lat, S.pos.lon+PASSO, false));
+  document.addEventListener('keydown', ev=>{
+    if($('#tela-app').hidden || $('#aba-mapa').hidden) return;
+    if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+    const mapaTeclas = {ArrowUp:[PASSO,0], ArrowDown:[-PASSO,0], ArrowLeft:[0,-PASSO], ArrowRight:[0,PASSO]};
+    if(mapaTeclas[ev.key]){ ev.preventDefault(); const [dl,dn]=mapaTeclas[ev.key]; moverPara(S.pos.lat+dl, S.pos.lon+dn, false); }
+  });
+  $('#btn-gps').addEventListener('click', usarGPS);
+
+  // denúncia
+  preencherSelectObras();
+  ['#den-descricao','#den-categoria','#chk-local','#chk-data','#chk-detalhe','#chk-foto'].forEach(sel=>{
+    $(sel).addEventListener('input', atualizarQualidade);
+    $(sel).addEventListener('change', atualizarQualidade);
+  });
+  $('#form-denuncia').addEventListener('submit', enviarDenuncia);
+
+  // ranking
+  $$('#aba-ranking [data-escopo]').forEach(b=>b.addEventListener('click', ()=>{
+    escopoRank = b.dataset.escopo;
+    $$('#aba-ranking [data-escopo]').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    renderRanking();
+  }));
+  $$('#aba-ranking [data-periodo]').forEach(b=>b.addEventListener('click', ()=>{
+    periodoRank = Number(b.dataset.periodo);
+    $$('#aba-ranking [data-periodo]').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+    renderRanking();
+  }));
+  $('#btn-trocar-equipe').addEventListener('click', trocarEquipe);
+
+  // aprender
+  renderLicoes();
+
+  // perfil
+  $('#btn-exportar').addEventListener('click', exportarCSV);
+  $('#btn-apagar').addEventListener('click', apagarTudo);
+  $('#btn-trocar-codinome').addEventListener('click', trocarCodinome);
+  $('#btn-fonte').addEventListener('click', alternarFonte);
+
+  // desfechos pendentes
+  setInterval(checarDesfechos, 8000);
+  checarDesfechos();
+
+  // retomar sessão de quem já usou
+  if(S.consentiu && S.tutorialFeito){
+    mostrarTela('tela-app'); mostrarAba('mapa');
+    atualizarTopo(); renderMapa(); renderListaObras();
+    toast('👋 Bem-vindo(a) de volta, <strong>'+escaparHtml(S.codinome)+'</strong>! Você tem '+S.pontos+' ponto(s).');
+    checarProximidade();
+  } else {
+    mostrarTela('tela-inicio');
+  }
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
